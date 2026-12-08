@@ -45,7 +45,7 @@ If `DB_USR` and `PW` are not set, the app automatically runs in offline demo mod
 
 1. Clone the repository and move into the project directory:
    ```bash
-   git clone https://github.com/<your-username>/asteroid-mapper.git
+   git clone https://github.com/samuellilyquist/asteroid-mapper.git
    cd asteroid-mapper
    ```
 2. Create a virtual environment and install dependencies:

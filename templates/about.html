@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>About - Near-Earth Object Explorer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: #e0e7ff;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #a5b4fc;
+            text-decoration: none;
+            font-weight: 600;
+            margin-bottom: 30px;
+            padding: 10px 20px;
+            background: rgba(139, 92, 246, 0.15);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 30px;
+            width: fit-content;
+            transition: all 0.3s ease;
+        }
+        .back-link:hover {
+            background: rgba(139, 92, 246, 0.3);
+            color: #fff;
+            transform: translateX(-5px);
+        }
+        .report-content {
+            background: linear-gradient(135deg, rgba(30, 27, 75, 0.7) 0%, rgba(31, 31, 54, 0.7) 100%);
+            backdrop-filter: blur(10px);
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            line-height: 1.8;
+        }
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.5rem;
+            color: #c4b5fd;
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(139, 92, 246, 0.3);
+            padding-bottom: 15px;
+        }
+        p { color: #cbd5e1; margin-bottom: 20px; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">← Back to Map Explorer</a>
+
+        <div class="report-content">
+            <h1>Data Story & Project Report</h1>
+
+            <p>Welcome to the Near-Earth Asteroid Mapper. The purpose of this project is to provide an interactive mapping of asteroids registered by NASA. Every day, the Earth orbits the Sun alongside millions of celestial bodies. While most are harmless, understanding their size, speed, and trajectory is critical for planetary defense and astronomical research.</p>
+
+            <p>This application is powered by public data sourced directly from NASA's Near-Earth Object (NEO) database. To ensure performance and security, this massive dataset was normalized and securely imported into a PostgreSQL relational database. The application backend, built with Python and Flask, utilizes parameterized queries to securely fetch asteroid data each time the dashboard loads. This guarantees an automatically updated look at the data while protecting the database against SQL injection attacks.</p>
+
+            <p>To explore the data, use the interactive control panel at the top of the dashboard. You can adjust the "Minimum Diameter" slider to filter out smaller rocks and focus purely on massive objects, or toggle the "Hazardous" checkbox to instantly isolate asteroids flagged by NASA as potential threats.</p>
+
+            <p>The three visualizations tell a fascinating, multi-layered story about our solar system:</p>
+
+            <p>First, the <strong>Orbital Map</strong> plots each asteroid using its semi-major axis (distance from the Sun) and mean anomaly (orbital angle). Here, you quickly realize that while space is crowded, it is also incredibly vast. The vast majority of these objects—represented by gray dots—stay far away from Earth and pose zero threat.</p>
+
+            <p>However, the <strong>Size vs. Distance</strong> scatter plot reveals NASA's true criteria for danger. By plotting asteroid diameter against distance from the Sun, a clear pattern emerges: the red "hazardous" dots do not just represent massive asteroids; they specifically cluster tightly around the 1.0 Astronomical Unit (AU) mark on the X-axis. An asteroid is only a true threat if its orbit closely intersects with Earth's own 1.0 AU orbit.</p>
+
+            <p>Finally, the <strong>Velocity vs. Diameter</strong> chart highlights the sheer kinetic energy of these objects. You will notice that an asteroid's relative velocity is largely independent of its size. An asteroid less than a kilometer wide can still be traveling at tens of thousands of kilometers per hour relative to Earth, proving that even small celestial objects carry immense, dynamic energy.</p>
+        </div>
+    </div>
+</body>
+</html>

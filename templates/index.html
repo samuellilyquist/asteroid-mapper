@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Near-Earth Object Explorer</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: #e0e7ff;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .container { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
+
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .subtitle { font-size: 1.1rem; color: #a5b4fc; margin-bottom: 30px; text-align: center; }
+
+        /* Controls */
+        .controls {
+            background: rgba(17, 24, 39, 0.6); backdrop-filter: blur(10px);
+            border: 1px solid rgba(139, 92, 246, 0.4); padding: 20px 30px;
+            border-radius: 15px; display: flex; gap: 40px; align-items: center;
+            margin-bottom: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            width: 100%; justify-content: center;
+        }
+        .control-group label { font-family: 'Space Grotesk', sans-serif; color: #c4b5fd; font-weight: 600; font-size: 0.95rem; display: block; margin-bottom: 8px;}
+        input[type=range] { -webkit-appearance: none; width: 200px; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #f093fb; cursor: pointer; margin-top: -6px; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: rgba(139, 92, 246, 0.3); border-radius: 2px; }
+        .checkbox-wrapper { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .checkbox-wrapper input { width: 18px; height: 18px; accent-color: #ff4c4c; }
+
+        /* Map */
+        #map-container {
+            width: 100%; height: 600px; background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0f 100%);
+            border-radius: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            position: relative; overflow: hidden; border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .legend { display: flex; gap: 24px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; gap: 8px; background: rgba(139, 92, 246, 0.15); padding: 8px 16px; border-radius: 20px; border: 1px solid rgba(139, 92, 246, 0.3); }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+        .legend-text { font-size: 0.9rem; color: #cbd5e1; }
+
+        /* Matrix Sections */
+        .matrix-section {
+            width: 100%; margin-top: 40px; background: rgba(17, 24, 39, 0.6);
+            backdrop-filter: blur(10px); border: 1px solid rgba(139, 92, 246, 0.4);
+            border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .matrix-section h2 { font-family: 'Space Grotesk', sans-serif; font-size: 2rem; color: #c4b5fd; margin-bottom: 10px; }
+        .matrix-section p { color: #cbd5e1; margin-bottom: 20px; font-size: 1.05rem; line-height: 1.6; }
+        .chart-container { width: 100%; height: 500px; position: relative; }
+
+        /* D3 Axes Styling for Matrix */
+        .domain, .tick line { stroke: rgba(165, 180, 252, 0.3); }
+        .tick text { fill: #a5b4fc; font-family: 'Inter', sans-serif; font-size: 12px; }
+        .axis-label { fill: #c4b5fd; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; }
+        .grid-line { stroke: rgba(255, 255, 255, 0.05); stroke-dasharray: 4,4; }
+
+        /* Tooltip */
+        .tooltip {
+            position: absolute; text-align: left; padding: 16px 18px; font-size: 14px;
+            background: rgba(17, 24, 39, 0.95); border: 1px solid rgba(139, 92, 246, 0.4);
+            border-radius: 12px; pointer-events: none; opacity: 0; color: #e0e7ff;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); z-index: 10; line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Near-Earth Asteroid Mapper</h1>
+        <div class="subtitle">
+            <span>Scroll to zoom | Click & drag to pan | Hover for data</span>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="size-filter">Minimum Diameter: <span id="size-display">0</span> km</label>
+                <input type="range" id="size-filter" min="0" max="10" step="0.1" value="0">
+            </div>
+            <div class="control-group">
+                <label class="checkbox-wrapper">
+                    <input type="checkbox" id="hazard-filter">
+                    <span>Show Hazardous Only</span>
+                </label>
+            </div>
+        </div>
+
+        <div id="map-container"></div>
+
+        <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background: #ffd700; box-shadow: 0 0 10px #ffd700;"></div><span class="legend-text">Sun</span></div>
+            <div class="legend-item"><div class="legend-dot" style="background: #60efff; box-shadow: 0 0 8px #60efff;"></div><span class="legend-text">Earth</span></div>
+            <div class="legend-item"><div class="legend-dot" style="background: #ff4c4c; box-shadow: 0 0 8px #ff4c4c;"></div><span class="legend-text">Hazardous</span></div>
+            <div class="legend-item"><div class="legend-dot" style="background: #a5b4fc;"></div><span class="legend-text">Safe</span></div>
+        </div>
+
+        <div class="matrix-section">
+            <h2>Does mass = hazardous?</h2>
+            <p>This scatter plot reveals the true nature of hazardous objects. Notice how asteroids flagged as potentially hazardous (red) specifically cluster around the <strong>1.0 AU</strong> mark on the X-Axis—the exact orbital distance of Earth.</p>
+            <div id="matrix-container" class="chart-container"></div>
+        </div>
+
+        <div class="matrix-section">
+            <h2>Velocity vs. Size</h2>
+            <p>Do larger asteroids travel faster? This chart plots the relative velocity of the NEOs against their estimated diameter. Hover over the dots to see exactly how fast these objects are moving relative to Earth!</p>
+            <div id="velocity-container" class="chart-container"></div>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px; margin-bottom: 40px;">
+            <a href="/about" style="display: inline-block; color: #e0e7ff; text-decoration: none; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 1.1rem; padding: 12px 24px; border: 1px solid rgba(139, 92, 246, 0.5); border-radius: 40px; background: rgba(139, 92, 246, 0.2); backdrop-filter: blur(10px); transition: all 0.3s ease;">
+                Read the Full Project Report ➔
+            </a>
+        </div>
+    </div>
+
+    <script>
+        function isHazardous(d) {
+            if (d.hazardous === null || d.hazardous === undefined) return false;
+            const val = String(d.hazardous).toLowerCase();
+            return val === 't' || val === 'true' || val === '1' || val === 'yes';
+        }
+
+        const tooltip = d3.select("body").append("div").attr("class", "tooltip");
+
+        // --- 1. SETUP ORBITAL MAP ---
+        const mapDiv = document.getElementById("map-container");
+        const mapWidth = mapDiv.clientWidth;
+        const mapHeight = mapDiv.clientHeight;
+        const auScale = 150;
+
+        const mapSvg = d3.select("#map-container").append("svg").attr("width", "100%").attr("height", "100%");
+        const mapG = mapSvg.append("g");
+        mapSvg.call(d3.zoom().scaleExtent([0.2, 8]).on("zoom", (event) => mapG.attr("transform", event.transform)));
+
+        const cx = mapWidth / 2;
+        const cy = mapHeight / 2;
+
+        const defs = mapSvg.append('defs');
+        const sunGradient = defs.append('radialGradient').attr('id', 'sunGradient');
+        sunGradient.append('stop').attr('offset', '0%').attr('stop-color', '#fff9e6');
+        sunGradient.append('stop').attr('offset', '40%').attr('stop-color', '#ffd700');
+        sunGradient.append('stop').attr('offset', '100%').attr('stop-color', '#ff8c00');
+
+        const hazardousGradient = defs.append('radialGradient').attr('id', 'hazardousGradient');
+        hazardousGradient.append('stop').attr('offset', '0%').attr('stop-color', '#ff6b6b');
+        hazardousGradient.append('stop').attr('offset', '70%').attr('stop-color', '#ff4c4c');
+        hazardousGradient.append('stop').attr('offset', '100%').attr('stop-color', '#c92a2a');
+
+        const safeGradient = defs.append('radialGradient').attr('id', 'safeGradient');
+        safeGradient.append('stop').attr('offset', '0%').attr('stop-color', '#d1d5db');
+        safeGradient.append('stop').attr('offset', '60%').attr('stop-color', '#9ca3af');
+        safeGradient.append('stop').attr('offset', '100%').attr('stop-color', '#6b7280');
+
+        mapG.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 14).attr('fill', 'url(#sunGradient)').attr('filter', 'drop-shadow(0 0 10px #ffd700)');
+        mapG.append('circle').attr('cx', cx).attr('cy', cy).attr('r', auScale).attr('fill', 'none').attr('stroke', '#45a29e').attr('stroke-dasharray', '4,4').attr('opacity', 0.5);
+        mapG.append('circle').attr('cx', cx + auScale).attr('cy', cy).attr('r', 6).attr('fill', '#3b82f6').attr('filter', 'drop-shadow(0 0 6px #60efff)');
+
+        // --- FETCH DATA ---
+        d3.json("/api/asteroids").then(data => {
+            if (!Array.isArray(data)) return;
+
+            // --- 2. DRAW MAP ASTEROIDS ---
+            const mapAsteroids = mapG.selectAll('.asteroid-group')
+                .data(data).enter().append('g').attr('class', 'asteroid-group')
+                .attr('transform', d => {
+                    const r = d.semi_major_axis * auScale;
+                    const theta = d.mean_anomaly * (Math.PI / 180);
+                    return `translate(${cx + r * Math.cos(theta)}, ${cy + r * Math.sin(theta)})`;
+                });
+
+            mapAsteroids.append('circle')
+                .attr('class', 'asteroid')
+                .attr('r', d => Math.max(2, d.size_km * 3))
+                .attr('fill', d => isHazardous(d) ? 'url(#hazardousGradient)' : 'url(#safeGradient)')
+                .attr('opacity', 0.9)
+                .on('mouseover', handleMouseOver).on('mouseout', handleMouseOut);
+
+            // --- 3. DRAW THREAT MATRIX ---
+            const matrixDiv = document.getElementById("matrix-container");
+            const mMargin = { top: 20, right: 30, bottom: 50, left: 60 };
+            const mInnerWidth = matrixDiv.clientWidth - mMargin.left - mMargin.right;
+            const mInnerHeight = matrixDiv.clientHeight - mMargin.top - mMargin.bottom;
+
+            const mSvg = d3.select("#matrix-container").append("svg").attr("width", "100%").attr("height", "100%");
+            const mG = mSvg.append("g").attr("transform", `translate(${mMargin.left},${mMargin.top})`);
+
+            const maxDistance = d3.max(data, d => d.semi_major_axis);
+            const maxSize = d3.max(data, d => d.size_km);
+
+            const mxScale = d3.scaleLinear().domain([0, maxDistance * 1.1]).range([0, mInnerWidth]);
+            const myScale = d3.scaleLinear().domain([0, maxSize * 1.1]).range([mInnerHeight, 0]);
+
+            mG.append("g").selectAll("line").data(myScale.ticks(8)).enter().append("line")
+                .attr("class", "grid-line").attr("x1", 0).attr("x2", mInnerWidth).attr("y1", d => myScale(d)).attr("y2", d => myScale(d));
+            mG.append("g").attr("transform", `translate(0,${mInnerHeight})`).call(d3.axisBottom(mxScale).ticks(10))
+                .append("text").attr("class", "axis-label").attr("x", mInnerWidth / 2).attr("y", 40).style("text-anchor", "middle").text("Distance from Sun (AU)");
+            mG.append("g").call(d3.axisLeft(myScale).ticks(8))
+                .append("text").attr("class", "axis-label").attr("transform", "rotate(-90)").attr("x", -mInnerHeight / 2).attr("y", -40).style("text-anchor", "middle").text("Asteroid Diameter (km)");
+
+            mG.append("line").attr("x1", mxScale(1)).attr("x2", mxScale(1)).attr("y1", 0).attr("y2", mInnerHeight)
+                .attr("stroke", "#60efff").attr("stroke-dasharray", "6,6").attr("opacity", 0.5);
+
+            const matrixDots = mG.selectAll(".matrix-dot")
+                .data(data).enter().append("circle").attr("class", "matrix-dot")
+                .attr("cx", d => mxScale(d.semi_major_axis)).attr("cy", d => myScale(d.size_km)).attr("r", 4)
+                .attr("fill", d => isHazardous(d) ? '#ff4c4c' : '#9ca3af').attr("opacity", 0.7)
+                .attr("stroke", d => isHazardous(d) ? '#c92a2a' : '#6b7280').attr("stroke-width", 1)
+                .on("mouseover", handleMouseOverChart).on("mouseout", handleMouseOutChart);
+
+            // --- 4. DRAW VELOCITY GRAPH ---
+            const velDiv = document.getElementById("velocity-container");
+            const vInnerWidth = velDiv.clientWidth - mMargin.left - mMargin.right;
+            const vInnerHeight = velDiv.clientHeight - mMargin.top - mMargin.bottom;
+
+            const vSvg = d3.select("#velocity-container").append("svg").attr("width", "100%").attr("height", "100%");
+            const vG = vSvg.append("g").attr("transform", `translate(${mMargin.left},${mMargin.top})`);
+
+            const maxVelocity = d3.max(data, d => d.relative_velocity);
+
+            const vxScale = d3.scaleLinear().domain([0, maxVelocity * 1.1]).range([0, vInnerWidth]);
+            const vyScale = d3.scaleLinear().domain([0, maxSize * 1.1]).range([vInnerHeight, 0]); // Reuse max size
+
+            vG.append("g").selectAll("line").data(vyScale.ticks(8)).enter().append("line")
+                .attr("class", "grid-line").attr("x1", 0).attr("x2", vInnerWidth).attr("y1", d => vyScale(d)).attr("y2", d => vyScale(d));
+            vG.append("g").attr("transform", `translate(0,${vInnerHeight})`).call(d3.axisBottom(vxScale).ticks(10))
+                .append("text").attr("class", "axis-label").attr("x", vInnerWidth / 2).attr("y", 40).style("text-anchor", "middle").text("Relative Velocity (km/s)");
+            vG.append("g").call(d3.axisLeft(vyScale).ticks(8))
+                .append("text").attr("class", "axis-label").attr("transform", "rotate(-90)").attr("x", -vInnerHeight / 2).attr("y", -40).style("text-anchor", "middle").text("Asteroid Diameter (km)");
+
+            const velocityDots = vG.selectAll(".vel-dot")
+                .data(data).enter().append("circle").attr("class", "vel-dot")
+                .attr("cx", d => vxScale(d.relative_velocity)).attr("cy", d => vyScale(d.size_km)).attr("r", 4)
+                .attr("fill", d => isHazardous(d) ? '#ff4c4c' : '#9ca3af').attr("opacity", 0.7)
+                .attr("stroke", d => isHazardous(d) ? '#c92a2a' : '#6b7280').attr("stroke-width", 1)
+                .on("mouseover", handleMouseOverChart).on("mouseout", handleMouseOutChart);
+
+
+            // --- SHARED HANDLERS ---
+            function handleMouseOver(event, d) {
+                d3.select(event.currentTarget).attr('stroke', 'white').attr('stroke-width', 2);
+                showTooltip(event, d);
+            }
+            function handleMouseOut(event, d) {
+                d3.select(event.currentTarget).attr('stroke', 'none');
+                tooltip.transition().duration(500).style('opacity', '0');
+            }
+            function handleMouseOverChart(event, d) {
+                d3.select(event.currentTarget).attr("stroke", "white").attr("stroke-width", 2).attr("opacity", 1);
+                showTooltip(event, d);
+            }
+            function handleMouseOutChart(event, d) {
+                d3.select(event.currentTarget).attr("stroke", isHazardous(d) ? '#c92a2a' : '#6b7280').attr("stroke-width", 1).attr("opacity", 0.7);
+                tooltip.transition().duration(500).style('opacity', '0');
+            }
+
+            function showTooltip(event, d) {
+                tooltip.transition().duration(200).style('opacity', '1');
+                const velText = d.relative_velocity ? d.relative_velocity.toFixed(2) + ' km/s' : 'Unknown';
+                tooltip.html(`<strong>${d.name}</strong><br>Size: ${d.size_km.toFixed(2)} km<br>Distance: ${d.semi_major_axis.toFixed(2)} AU<br>Velocity: ${velText}<br>Hazardous: ${isHazardous(d) ? '<span style="color:#ff4c4c">Yes</span>' : 'No'}`)
+                    .style('left', (event.pageX + 15) + 'px').style('top', (event.pageY - 28) + 'px');
+            }
+
+            // --- LINKED FILTERING LOGIC ---
+            const sizeSlider = document.getElementById('size-filter');
+            const sizeDisplay = document.getElementById('size-display');
+            const hazardCheckbox = document.getElementById('hazard-filter');
+
+            function applyFilters() {
+                const minSize = parseFloat(sizeSlider.value);
+                const reqHazard = hazardCheckbox.checked;
+                sizeDisplay.textContent = minSize.toFixed(1);
+
+                const filterLogic = d => {
+                    return (d.size_km >= minSize && (reqHazard ? isHazardous(d) : true)) ? 'block' : 'none';
+                };
+
+                // Filter Map, Matrix, AND Velocity chart instantly
+                mapAsteroids.style('display', filterLogic);
+                matrixDots.style('display', filterLogic);
+                velocityDots.style('display', filterLogic);
+            }
+
+            sizeSlider.addEventListener('input', applyFilters);
+            hazardCheckbox.addEventListener('change', applyFilters);
+
+        }).catch(err => console.error("Data error:", err));
+    </script>
+</body>
+</html>
